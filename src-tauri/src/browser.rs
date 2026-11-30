@@ -401,6 +401,7 @@ pub struct BrowserMusic {
     process: ProcessRegistry,
     native_key: String,
     native_chrome: Option<Chrome>,
+    resources: PathBuf,
 }
 
 impl BrowserMusic {
@@ -408,6 +409,13 @@ impl BrowserMusic {
         Self {
             process,
             ..Self::default()
+        }
+    }
+
+    pub(crate) fn with_resources(process: ProcessRegistry, resources: PathBuf) -> Self {
+        Self {
+            resources,
+            ..Self::with_process(process)
         }
     }
     fn chrome(&mut self, settings: &Settings) -> Result<&mut Chrome> {
@@ -697,6 +705,12 @@ impl BrowserMusic {
                 request.search
             ));
         }
+        if (*category == Category::Track
+            || (*category == Category::Auto && !request.artist.is_empty()))
+            && self.play_yandex_accessibly(settings, &request, cancelled)?
+        {
+            return Ok(format!("Воспроизведение началось: {}", request.search));
+        }
         let chrome = self.connect_yandex(settings).context(
             "Для управления Яндекс Музыкой нажмите «Перезапустить и подключить Яндекс Музыку» в настройках",
         )?;
@@ -713,6 +727,70 @@ impl BrowserMusic {
             bail!("Подключение не относится к официальному клиенту Яндекс Музыки");
         }
         chrome.play_yandex(page, &request, category, cancelled)
+    }
+
+    fn play_yandex_accessibly(
+        &self,
+        settings: &Settings,
+        request: &MusicQuery,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<bool> {
+        if !cfg!(windows) {
+            return Ok(false);
+        }
+        let helper = self.resources.join("speech/music/vasya-yandex.exe");
+        if !helper.is_file() {
+            return Ok(false);
+        }
+        let Some(player) = native_executable(settings)? else {
+            return Ok(false);
+        };
+        if cancelled() {
+            bail!("Команда отменена");
+        }
+        let mut command = Command::new(helper);
+        command
+            .arg(player)
+            .args([&request.search, &request.title, &request.artist])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(0x08000000);
+        }
+        let mut child = command
+            .spawn()
+            .context("Не удалось запустить управление Яндекс Музыкой")?;
+        let deadline = Instant::now() + Duration::from_secs(44);
+        loop {
+            if cancelled() || Instant::now() >= deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                if cancelled() {
+                    bail!("Команда отменена");
+                }
+                bail!("Истекло время ожидания Яндекс Музыки");
+            }
+            match child.try_wait() {
+                Ok(Some(exit)) => match exit.code() {
+                    Some(0) => return Ok(true),
+                    Some(2) => return Ok(false),
+                    _ => bail!(
+                        "Яндекс Музыка не подтвердила воспроизведение: {}",
+                        request.search
+                    ),
+                },
+                Ok(None) => std::thread::sleep(Duration::from_millis(40)),
+                Err(error) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(error)
+                        .context("Не удалось проверить воспроизведение Яндекс Музыки");
+                }
+            }
+        }
     }
 }
 

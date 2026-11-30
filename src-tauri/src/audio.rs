@@ -434,6 +434,7 @@ fn session(state: &Arc<Shared>, sender: &SyncSender<Task>, version: u64) -> Resu
     let mut utterance = Vec::new();
     let mut epoch = state.epoch.load(SeqCst);
     let mut quiet_samples = 0usize;
+    let mut activity = crate::speech_activity::SpeechActivity::new(settings.noise_floor);
     let mut previewed = false;
     let mut checked = Instant::now();
     let mut status = String::new();
@@ -487,6 +488,7 @@ fn session(state: &Arc<Shared>, sender: &SyncSender<Task>, version: u64) -> Resu
             state.capture_open.store(false, SeqCst);
             vosk.reset();
             utterance.clear();
+            quiet_samples = 0;
             if muted || busy {
                 gate.reset();
             }
@@ -508,13 +510,8 @@ fn session(state: &Arc<Shared>, sender: &SyncSender<Task>, version: u64) -> Resu
             continue;
         }
         utterance.extend_from_slice(&samples);
-        let rms = (samples
-            .iter()
-            .map(|s| (*s as f32 / 32768.0).powi(2))
-            .sum::<f32>()
-            / samples.len().max(1) as f32)
-            .sqrt();
-        if !gate.armed(now) && !dictating && rms < settings.noise_floor && utterance.len() > 32000 {
+        let quiet = activity.quiet(&samples);
+        if !gate.armed(now) && !dictating && quiet && utterance.len() > 32000 {
             utterance.drain(..utterance.len() - 16000);
         }
         if utterance.len() > 16000 * 30 {
@@ -534,7 +531,7 @@ fn session(state: &Arc<Shared>, sender: &SyncSender<Task>, version: u64) -> Resu
         let mut transcript = vosk.accept_transcript(&samples)?;
         if settings.recognition_speed == "fast" && !dictating {
             let previous = quiet_samples;
-            quiet_samples = if rms < settings.noise_floor.max(0.001) {
+            quiet_samples = if quiet {
                 quiet_samples.saturating_add(samples.len())
             } else {
                 0

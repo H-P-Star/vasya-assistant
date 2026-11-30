@@ -9,6 +9,10 @@ pub mod runtime;
 pub mod speech;
 pub mod voice;
 pub mod web_search;
+mod whisper_worker;
+
+#[cfg(any(windows, test))]
+mod speech_activity;
 
 #[cfg(windows)]
 pub mod audio;

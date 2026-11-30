@@ -313,9 +313,21 @@ pub fn whisper_configured(
         .chars()
         .take(2500)
         .collect();
+    let cli = Path::new(&settings.whisper_executable);
+    let model = Path::new(&settings.whisper_model);
+    if let Some(worker) = crate::whisper_worker::executable(cli) {
+        return crate::whisper_worker::recognize(
+            worker,
+            model,
+            samples,
+            &settings.speech_language,
+            &hint,
+            cancelled,
+        );
+    }
     whisper_options(
-        Path::new(&settings.whisper_executable),
-        Path::new(&settings.whisper_model),
+        cli,
+        model,
         samples,
         &settings.speech_language,
         &hint,

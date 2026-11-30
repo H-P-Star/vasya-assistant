@@ -43,7 +43,10 @@ jobs:
           if (-not (Test-Path $exe)) { throw 'Installed executable missing' }
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'vasya-clean-user'
           $process = Start-Process $exe -ArgumentList @('--self-test-output', "`"$report`"") -Wait -PassThru
-          if ($process.ExitCode -ne 0 -or -not (Get-Content $report -Raw | ConvertFrom-Json).ok) { throw 'Installed Vosk self-test failed' }
+          if ($process.ExitCode -ne 0 -or -not (Get-Content $report -Raw | ConvertFrom-Json).ok) {
+            if (Test-Path $report) { Get-Content $report }
+            throw 'Installed assistant self-test failed'
+          }
           Get-FileHash $installer -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($installer))" } | Set-Content SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:

@@ -204,7 +204,8 @@ impl Runtime {
         std::thread::Builder::new()
             .name("vasya-actions".into())
             .spawn(move || {
-                let mut music = BrowserMusic::with_process(process);
+                let mut music =
+                    BrowserMusic::with_resources(process, state.resources.read().unwrap().clone());
                 while !state.stop.load(SeqCst) {
                     let task = match receiver.recv_timeout(std::time::Duration::from_millis(100)) {
                         Ok(task) => task,
@@ -261,6 +262,7 @@ impl Runtime {
                     }
                     state.busy.store(false, SeqCst);
                 }
+                crate::whisper_worker::shutdown();
             })
             .expect("action thread");
         #[cfg(all(windows, not(test)))]

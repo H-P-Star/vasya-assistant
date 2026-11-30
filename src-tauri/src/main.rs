@@ -22,7 +22,17 @@ fn main() {
             vosk.accept(&vec![0i16; 16000])?;
             // Exercise the installed multilingual decoder, including its model and
             // CRT dependencies, rather than merely checking that the file exists.
-            vasya::speech::whisper_configured(&settings, &vec![0i16; 16000], || false)?;
+            let pcm = vec![0i16; 16000];
+            for _ in 0..2 {
+                vasya::speech::whisper_configured(&settings, &pcm, || false)?;
+            }
+            anyhow::ensure!(
+                exe.parent()
+                    .unwrap()
+                    .join("speech/music/vasya-yandex.exe")
+                    .is_file(),
+                "Не найден установленный компонент Яндекс Музыки"
+            );
             Ok(())
         })();
         let report = serde_json::json!({"ok":result.is_ok(), "error":result.as_ref().err().map(|e| format!("{e:#}"))});
