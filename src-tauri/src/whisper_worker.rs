@@ -63,7 +63,7 @@ impl Worker {
                     stdout
                         .read_exact(&mut marker)
                         .context("Whisper не загрузил модель")?;
-                    if marker != [b'R'] {
+                    if marker != *b"R" {
                         bail!("Неизвестный ответ при запуске Whisper");
                     }
                     Ok(String::new())
