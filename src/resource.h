@@ -1,0 +1,10 @@
+#define IDD_MAIN 101
+#define IDC_TITLE 1001
+#define IDC_ARTIST 1002
+#define IDC_PLAY 1003
+#define IDC_LISTEN 1004
+#define IDC_CANCEL 1005
+#define IDC_MIC 1006
+#define IDC_PLAYER 1007
+#define IDC_STATUS 1008
+#define IDC_HEARD 1009

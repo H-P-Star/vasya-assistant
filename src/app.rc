@@ -1,0 +1,26 @@
+#pragma code_page(65001)
+#include <windows.h>
+#include "resource.h"
+
+1 RT_MANIFEST "app.manifest"
+
+IDD_MAIN DIALOGEX 0, 0, 348, 226
+STYLE DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+CAPTION "Вася"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT "&Название трека", -1, 14, 13, 150, 11
+    LTEXT "&Исполнитель (необязательно)", -1, 177, 13, 155, 11
+    EDITTEXT IDC_TITLE, 14, 25, 155, 18, ES_AUTOHSCROLL | WS_TABSTOP
+    EDITTEXT IDC_ARTIST, 177, 25, 155, 18, ES_AUTOHSCROLL | WS_TABSTOP
+    DEFPUSHBUTTON "&Включить", IDC_PLAY, 14, 50, 73, 18
+    PUSHBUTTON "&Слушать", IDC_LISTEN, 95, 50, 73, 18
+    PUSHBUTTON "От&мена", IDC_CANCEL, 176, 50, 66, 18
+    LTEXT "Ctrl+Alt+Space", -1, 249, 53, 83, 13
+    LTEXT "&Микрофон", -1, 14, 87, 110, 11
+    COMBOBOX IDC_MIC, 14, 100, 209, 90, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON "Путь к Яндекс Музыке…", IDC_PLAYER, 232, 99, 100, 17
+    LTEXT "Распознано", -1, 14, 130, 90, 11
+    EDITTEXT IDC_HEARD, 14, 143, 318, 29, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL
+    LTEXT "", IDC_STATUS, 14, 186, 318, 30
+END
